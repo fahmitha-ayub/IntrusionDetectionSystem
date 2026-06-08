@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Intrusion Detection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div class="shell">
+
+    <!-- ─── Header ─── -->
+    <header class="header">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+            <rect x="1" y="1" width="20" height="20" rx="5" stroke="#3b82f6" stroke-width="1.2" stroke-opacity="0.5"/>
+            <path d="M6 11h10M11 6v10" stroke="#3b82f6" stroke-width="1.2" stroke-linecap="round" stroke-opacity="0.7"/>
+            <circle cx="11" cy="11" r="2.5" fill="#3b82f6" fill-opacity="0.4" stroke="#3b82f6" stroke-width="0.8"/>
+          </svg>
+        </div>
+        <span>Intrusion Detection System</span>
+      </div>
+
+      <div class="controls">
+        <button class="btn" id="pauseBtn" onclick="togglePause()" style="display:none">⏸ Pause</button>
+        <button class="btn primary" id="simBtn" onclick="toggleSim()">▶ Start Simulation</button>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="status-pill">
+          <div class="status-dot" id="statusDot"></div>
+          <span id="statusText">IDLE</span>
+        </div>
+        <div class="header-time" id="clock">--:--:--</div>
+      </div>
+    </header>
+
+    <div class="main">
+
+      <!-- ─── Sidebar ─── -->
+      <aside class="sidebar">
+        <div class="sidebar-section">
+          <div class="sidebar-label">Monitors</div>
+          <div class="sidebar-item active">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+              <rect x="1" y="1" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.2"/>
+              <path d="M4 7h2l1.5-3L9 10l1-3h1" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Overview
+          </div>
+          
+        </div>
+
+        <div class="sidebar-section">
+          <div class="sidebar-label">Model Info</div>
+          <div class="model-info">
+            <div>Dataset: UNSW-NB15</div>
+            <div>Type: Classifier</div>
+            <div class="model-divider">
+              <div>Endpoint:</div>
+              <div class="model-endpoint">localhost:8000<br>/predict</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="threat-meter">
+          <div class="threat-label">Threat Level</div>
+          <div class="threat-value" id="threatPct">0%</div>
+          <div class="threat-sub" id="threatLevel">No activity</div>
+          <div class="metric-bar" style="margin-top:8px">
+            <div class="metric-bar-fill" id="threatBar" style="width:0%;background:var(--dim)"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ─── Main Content ─── -->
+      <div class="content">
+
+        <!-- Metric Cards -->
+        <div class="metrics-row">
+          <div class="metric-card total">
+            <div class="metric-label">Total Processed</div>
+            <div class="metric-value" id="mTotal">0</div>
+            <div class="metric-bar"><div class="metric-bar-fill" id="bTotal" style="width:0%"></div></div>
+            <div class="metric-sub" id="sTotal">packets</div>
+          </div>
+          <div class="metric-card attack">
+            <div class="metric-label">Attacks Detected</div>
+            <div class="metric-value" id="mAttack">0</div>
+            <div class="metric-bar"><div class="metric-bar-fill" id="bAttack" style="width:0%"></div></div>
+            <div class="metric-sub" id="sAttack">threats</div>
+          </div>
+          <div class="metric-card normal">
+            <div class="metric-label">Normal Traffic</div>
+            <div class="metric-value" id="mNormal">0</div>
+            <div class="metric-bar"><div class="metric-bar-fill" id="bNormal" style="width:0%"></div></div>
+            <div class="metric-sub" id="sNormal">packets</div>
+          </div>
+          <div class="metric-card rate">
+            <div class="metric-label">Attack Rate</div>
+            <div class="metric-value" id="mRate">0%</div>
+            <div class="metric-bar"><div class="metric-bar-fill" id="bRate" style="width:0%"></div></div>
+            <div class="metric-sub" id="sRate">of all traffic</div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="mid-row">
+
+          <!-- Trend Chart -->
+          <div class="panel">
+            <div class="panel-header">
+              <span class="panel-title">Attack trend — last 30 events</span>
+              <div style="display:flex;align-items:center;gap:12px">
+                <span class="legend-tag"><span class="legend-line red"></span>Attacks</span>
+                <span class="legend-tag"><span class="legend-line green"></span>Normal</span>
+              </div>
+            </div>
+            <div class="panel-body">
+              <canvas id="trendChart" height="140"></canvas>
+            </div>
+          </div>
+
+          <!-- Donut Chart -->
+          <div class="panel">
+            <div class="panel-header"><span class="panel-title">Distribution</span></div>
+            <div class="donut-wrap">
+              <svg class="donut-svg" viewBox="0 0 120 120" id="donutSvg">
+                <circle cx="60" cy="60" r="46" fill="none" stroke="#1e2736" stroke-width="16"/>
+                <circle cx="60" cy="60" r="46" fill="none" stroke="#22c55e" stroke-width="16"
+                  stroke-dasharray="289" stroke-dashoffset="0"
+                  transform="rotate(-90 60 60)" id="donutNormal"/>
+                <circle cx="60" cy="60" r="46" fill="none" stroke="#ef4444" stroke-width="16"
+                  stroke-dasharray="289" stroke-dashoffset="289"
+                  transform="rotate(-90 60 60)" id="donutAttack"/>
+                <text x="60" y="55" text-anchor="middle" font-size="18" font-weight="500"
+                  fill="#e2e8f0" font-family="'IBM Plex Mono'" id="donutPct">—</text>
+                <text x="60" y="70" text-anchor="middle" font-size="9"
+                  fill="#64748b" font-family="'IBM Plex Sans'">atk rate</text>
+              </svg>
+              <div class="donut-legend">
+                <div class="legend-item">
+                  <div class="legend-left"><div class="legend-dot" style="background:var(--red)"></div>Attacks</div>
+                  <div class="legend-right" id="lgAttack">0</div>
+                </div>
+                <div class="legend-item">
+                  <div class="legend-left"><div class="legend-dot" style="background:var(--green)"></div>Normal</div>
+                  <div class="legend-right" id="lgNormal">0</div>
+                </div>
+                <div class="legend-item legend-total">
+                  <div class="legend-left" style="color:var(--dim)">Total</div>
+                  <div class="legend-right" id="lgTotal">0</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Activity Log -->
+        <div class="panel log-panel">
+          <div class="panel-header">
+            <span class="panel-title">Activity log</span>
+            <span class="log-count" id="logCount">0 events</span>
+          </div>
+          <div class="table-wrap">
+            <table class="log-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Source IP</th>
+                  <th>Protocol</th>
+                  <th>Prediction</th>
+                  <th>Attack Type</th>
+                  <th>Confidence</th>
+                </tr>
+              </thead>
+              <tbody id="logBody">
+                <tr>
+                  <td colspan="6" class="empty-row">No events yet. Start simulation to begin.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <!-- App Script -->
+  <script src="app.js"></script>
+
+</body>
+</html>
